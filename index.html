@@ -232,6 +232,8 @@ function avisos(t){const d=D(),now=new Date(),out=[];
   for(const x of d.debts){if(x.settled||!x.dueOn)continue;
     const diff=Math.round((new Date(x.dueOn+"T00:00:00")-new Date(now.toDateString()))/86400000);
     if(diff<=7)out.push(`${x.direction==="owe_me"?"Te deben":"Debes"} ${eur(x.amountCents)} · ${esc(x.name)} ${diff<0?"vencía el "+fmtDate(x.dueOn):diff===0?"vence hoy":"vence en "+diff+" días"}`)}
+  for(const a of d.accounts){const exp=d.flows.filter(f=>f.accountId===a.id&&f.flowType==="expense"&&f.active!==false).reduce((s,f)=>s+f.amountCents*(PER[f.periodicity]?.[1]??1),0);
+    if(exp>a.balanceCents)out.unshift(`⚠ ${esc(a.name)}: tienes ${money(a.balanceCents,accCur(a))} y gastos de ${eur(exp)}/mes, te faltan ${eur(exp-a.balanceCents)}`)}
   return out}
 function viewResumen(){const d=D(),t=totals(),pnl=t.invested-t.cost;
   const share=t.patrimonio>0?Math.round(t.invested/t.patrimonio*100):0;
@@ -246,7 +248,7 @@ function viewResumen(){const d=D(),t=totals(),pnl=t.invested-t.cost;
     <button onclick="editMovement(null,'income')"><span>↓</span>Ingreso</button>
     <button onclick="editMovement(null,'transfer')"><span>⇄</span>Traspaso</button>
     <button onclick="editPosition()"><span>↗</span>Posición</button></div>
-  ${av.length?`<section style="background:#d8be8a1a;border-color:#d8be8a99"><h2>⚠ Avisos <span class="badge">PREMIUM · PRUEBA</span></h2>${av.slice(0,6).map(a=>`<p style="margin:6px 0">· ${a}</p>`).join("")}</section>`:""}
+  ${av.length&&(typeof currentPlan==="function"&&currentPlan()==="basica")?`<section><h2>⚠ Alertas</h2><p class="muted">Tienes ${av.length} alerta(s). Las alertas de saldo insuficiente y próximos cargos son desde el plan Medio.</p></section>`:av.length?`<section style="background:#d8be8a1a;border-color:#d8be8a99"><h2>⚠ Alertas <span class="badge">MEDIO / PRO</span></h2>${av.slice(0,6).map(a=>`<p style="margin:6px 0">· ${a}</p>`).join("")}</section>`:""}
   <section><h2>Patrimonio inmobiliario</h2>${(D().properties||[]).map(x=>`<div class="soft"><b>${x.name}</b><div>Valor actual estimado: ${eur(x.estimatedCents)}</div><div class="muted">Valor catastral: ${eur(x.cadastralCents)} · Suelo: ${eur(x.landCents)} · Construcción: ${eur(x.constructionCents)}</div></div>`).join('')||'<p class="muted">Añade tu vivienda: valor catastral, valor estimado y evolución del suelo/zona.</p>'}<button onclick="addProperty()">+ Añadir inmueble</button><h2>Salud financiera</h2><div class="grid2">
     <div class="soft" onclick="editSalary()" style="cursor:pointer"><div class="muted">Tasa de ahorro</div>
       <div class="serif" style="font-size:26px;font-weight:800">${t.income>0?Math.round(t.net/t.income*100)+"%":"—"}</div>
@@ -585,9 +587,9 @@ const _save=save;save=function(msg){_save(msg);if(sbUser)syncUp(false)};
 
 <script>
 const PLANS={
- basica:{name:"Básica",price:0,features:["Cuentas y saldo total","Gastos e ingresos fijos","Estimación semanal, mensual y semestral","Inversión manual y watchlist"]},
- medio:{name:"Medio",price:2.99,features:["Todo lo de Básica","Dividendos y avisos de pagos","Objetivos con fecha y cuánto apartar","Deudas: debo / me deben","Exportar a Excel y copia de seguridad"]},
- pro:{name:"Pro",price:4.99,features:["Todo lo de Medio","Varias carteras","Divisas con tu propio cambio","Actualizar precios de una vez","Importar CSV de Trade Republic con dividendos","Cuenta en la nube y sincronización"]}
+ basica:{name:"Básica",price:0,features:["Cuentas y saldo total","Gastos e ingresos fijos","Estimación semanal, mensual y semestral","Inversión manual y watchlist","Cuenta en pareja desde Básica"]},
+ medio:{name:"Medio",price:2.99,features:["Todo lo de Básica","Alertas si una cuenta no llega a sus gastos","Dividendos y previsión de pagos","Cuenta en pareja con metas en conjunto","Objetivos con fecha y cuánto apartar","Deudas: debo / me deben","Exportar a Excel y copia de seguridad"]},
+ pro:{name:"Pro",price:4.99,features:["Todo lo de Medio","Alertas avanzadas y próximos cargos","Varias carteras","Divisas con tu propio cambio","Actualizar precios de una vez","Importar CSV de Trade Republic con dividendos","Cuenta en la nube y sincronización"]}
 };
 /* Códigos validados en servidor Supabase */
 function currentPlan(){return S.plan||"pro"}
