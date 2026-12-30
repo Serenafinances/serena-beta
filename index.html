@@ -309,6 +309,7 @@ let amt=last.divPerShareCents?Math.round(last.divPerShareCents*q):Math.round(las
 let dt=new Date(last.paidOn+'T00:00:00');dt.setDate(dt.getDate()+interval);
 let limit=new Date(now);limit.setDate(limit.getDate()+365);
 while(dt<=limit){if(dt>now){let k=ym(dt);(fc[k]=fc[k]||[]).push({name,amountCents:amt,q});fcTot+=amt}dt.setDate(dt.getDate()+interval)}});
+[['Colgate',1,55],['Mondelez',0,83]].forEach(([nm,m0,per100])=>{let pos=d.positions.find(p=>(p.name||'').toLowerCase().includes(nm.toLowerCase()));if(!pos||groups[pos.name])return;let val=pos.quantity*(pos.currentPriceCents||0);let amt=Math.round(val*per100/10000);for(let i=0;i<12;i++){let dt=new Date(now.getFullYear(),m0+i*3,15);if(dt>now){let k=ym(dt);(fc[k]=fc[k]||[]).push({name:pos.name,amountCents:amt,q:pos.quantity});fcTot+=amt}}});
 let ms={};d.dividends.forEach(x=>{let k=(x.paidOn||'').slice(0,7);if(k)(ms[k]=ms[k]||[]).push(x)});
 let histKs=[],fcKs=[];
 if(now.getMonth()===11&&now.getDate()>=25){for(let i=0;i<12;i++)histKs.push(ym(new Date(now.getFullYear(),i,1)));for(let i=0;i<12;i++)fcKs.push(ym(new Date(now.getFullYear()+1,i,1)))}
