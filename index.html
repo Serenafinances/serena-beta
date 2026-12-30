@@ -89,7 +89,7 @@ function totals(){const d=D();
   const accounts=d.accounts.reduce((s,a)=>s+accEurCents(a),0);
   const invested=d.positions.reduce((s,p)=>s+p.quantity*p.currentPriceCents,0);
   const cost=d.positions.reduce((s,p)=>s+p.quantity*p.avgPriceCents,0);
-  const monthly=f=>f.active===false?0:toEurCents(f.amountCents,flowCur(f))*(PER[f.periodicity]?.[1]??1);
+  const monthly=f=>f.active===false||(f.paidUntil&&f.paidUntil>=today().slice(0,7))?0:toEurCents(f.amountCents,flowCur(f))*(PER[f.periodicity]?.[1]??1);
   const expenses=d.flows.filter(f=>f.flowType==="expense").reduce((s,f)=>s+monthly(f),0);
   const otherIncome=d.flows.filter(f=>f.flowType==="income"&&!/sueldo|salario|nómina|nomina/i.test(f.name||"")).reduce((s,f)=>s+monthly(f),0);
   const income=d.salaryCents+otherIncome,month=today().slice(0,7);
@@ -226,13 +226,13 @@ function movementRow(m){const sign=m.kind==="income"?"+":m.kind==="transfer"?"":
     `<span class="${m.kind==="income"?"pos":""}">${sign}${money(m.amountCents,accCur(D().accounts.find(a=>a.id===m.accountId)))}</span>`,
     `editMovement(D().movements.find(x=>x.id==='${m.id}'))`,`confirmDel('movements','${m.id}','${esc(m.name)}')`)}
 function avisos(t){const d=D(),now=new Date(),out=[];
-  for(const f of d.flows){if(f.active===false||f.flowType!=="expense"||!f.dayOfMonth)continue;
+  for(const f of d.flows){if(f.active===false||f.flowType!=="expense"||!f.dayOfMonth||(f.paidUntil&&f.paidUntil>=now.toISOString().slice(0,7)))continue;
     let diff=f.dayOfMonth-now.getDate();if(diff<0)diff+=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
     if(diff<=7)out.push(`${esc(f.name)}: ${eur(f.amountCents)} ${diff===0?"hoy":diff===1?"mañana":"en "+diff+" días"}`)}
   for(const x of d.debts){if(x.settled||!x.dueOn)continue;
     const diff=Math.round((new Date(x.dueOn+"T00:00:00")-new Date(now.toDateString()))/86400000);
     if(diff<=7)out.push(`${x.direction==="owe_me"?"Te deben":"Debes"} ${eur(x.amountCents)} · ${esc(x.name)} ${diff<0?"vencía el "+fmtDate(x.dueOn):diff===0?"vence hoy":"vence en "+diff+" días"}`)}
-  for(const a of d.accounts){const exp=d.flows.filter(f=>f.accountId===a.id&&f.flowType==="expense"&&f.active!==false).reduce((s,f)=>s+f.amountCents*(PER[f.periodicity]?.[1]??1),0);
+  for(const a of d.accounts){const exp=d.flows.filter(f=>f.accountId===a.id&&f.flowType==="expense"&&f.active!==false&&!(f.paidUntil&&f.paidUntil>=now.toISOString().slice(0,7))).reduce((s,f)=>s+f.amountCents*(PER[f.periodicity]?.[1]??1),0);
     if(exp>a.balanceCents)out.unshift(`⚠ ${esc(a.name)}: tienes ${money(a.balanceCents,accCur(a))} y gastos de ${eur(exp)}/mes, te faltan ${eur(exp-a.balanceCents)}`)}
   return out}
 function viewResumen(){const d=D(),t=totals(),pnl=t.invested-t.cost;
